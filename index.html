@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>My Movie Dashboard</title>
+<meta name="claude:search" content="Personal movie dashboard with a rated watch list. Add movies, give 1-5 star ratings or a thumbs down, write short notes, search, filter and sort. Also called a movie tracker or watchlist log.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1f;--mu:#6b6b72;--ac:#e5484d;--bd:#e3e1dc;--st:#f5a623;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16161a;--card:#202026;--tx:#f1f1f3;--mu:#9a9aa4;--bd:#33333b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16161a;--card:#202026;--tx:#f1f1f3;--mu:#9a9aa4;--bd:#33333b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px;max-width:1000px;margin-inline:auto}
+h1{margin:0 0 12px;font-size:26px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px}
+.box,.m{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.stats b{display:block;font-size:24px}.stats span,.mu{color:var(--mu);font-size:13px}
+.dist{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:6px}
+.dist div{flex:1;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.dist i{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;font-style:normal;color:var(--mu)}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.add{display:grid;gap:8px;margin-bottom:12px}.add h2{margin:0;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.bar{margin:16px 0 10px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.m h3{margin:0 0 4px;font-size:16px}.s{font-size:22px;letter-spacing:2px;cursor:pointer;user-select:none}
+.s span{color:var(--bd)}.s span.on{color:var(--st)}.s .dn{font-size:18px;opacity:.4;margin-right:6px}.s .dn.on{opacity:1}
+.m p{margin:4px 0 0;color:var(--mu);font-size:14px}.m .x{float:right;border:0;background:none;color:var(--mu);padding:0 6px;font-size:20px;line-height:1}
+h1{padding:18px 16px;border-radius:14px;color:#fff;background:linear-gradient(120deg,#e5484d,#8e4ec6 55%,#3e63dd)}
+.stats .box{border-top:4px solid var(--c,var(--ac))}.stats .box:nth-child(1){--c:#4c8dff}.stats .box:nth-child(2){--c:#f5a623}.stats .box:nth-child(3){--c:#2fb36d}.stats .box:nth-child(4){--c:#e5484d}.stats b{color:var(--c,var(--tx))}
+.m{display:flex;gap:12px;border-left:6px solid var(--rc);transition:transform .15s}.m:hover{transform:translateY(-2px)}
+.po{cursor:pointer;flex:none;width:64px;height:92px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:700;box-shadow:0 2px 6px #0003}
+.bd{flex:1;min-width:0}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);max-width:340px;padding:20px}dialog::backdrop{background:#0008}
+.tb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.tb .dg{background:var(--ac);color:#fff;border-color:var(--ac)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#222;color:#fff;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:5}#toast button{background:none;color:#8ab4ff;border:0;font-weight:600}
+.ro .add,.ro .x{display:none}.ro .s span,.ro .po{cursor:default}
+</style></head><body>
+<h1>🎬 My Movie Dashboard <span style="font-size:14px;font-weight:400;opacity:.85">· what I’ve watched</span></h1>
+<div class="stats">
+<div class="box"><b id="n">0</b><span>Movies</span></div>
+<div class="box"><b id="a">0</b><span>Avg rating</span></div>
+<div class="box"><b id="f">0</b><span>5-star favorites</span></div>
+<div class="box"><b id="d">0</b><span>Thumbs down</span></div>
+<div class="box" style="grid-column:span 2"><span>Ratings (👎, 1–5★)</span><div class="dist" id="dist"></div></div>
+</div>
+<div id="note" class="box mu" style="margin-bottom:12px">Loading…</div><div class="row" style="margin-bottom:12px"><button class="p" id="seed" style="display:none">Load my movie list (first-time setup)</button><button id="ex" style="display:none">⬇ Download list (CSV)</button></div>
+<div class="box add"><h2>Add a movie</h2><span class="mu">Tips: tap the stars on a card to re-rate, tap its picture to add a cover, tap ⋯ to edit.</span>
+<div class="row"><input id="t" placeholder="Title"><select id="r"><option value="-">Unrated</option><option value="0">👎 Didn’t like</option><option value="1">★ 1</option><option value="2">★★ 2</option><option value="3">★★★ 3</option><option value="4">★★★★ 4</option><option value="5">★★★★★ 5</option></select></div>
+<textarea id="o" rows="2" placeholder="Short description or note"></textarea>
+<label class="mu" id="cvl">Cover picture (optional) <input type="file" id="cv" accept="image/*"></label>
+<button class="p" id="go">Add movie</button></div>
+<div class="row bar"><input id="q" placeholder="Search title or note…"><select id="fl"><option value="all">All ratings</option><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option><option value="2">2★</option><option value="1">1★</option><option value="0">👎</option><option value="-">Unrated</option></select><select id="so"><option value="new">Newest first</option><option value="hi">Highest rated</option><option value="az">A–Z</option></select></div>
+<div class="grid" id="g"></div>
+<dialog id="dlg"><b>Edit movie</b><div style="display:grid;gap:8px;margin-top:10px"><input id="et" placeholder="Title"><textarea id="eo" rows="2" placeholder="Note"></textarea><button id="rmc">Remove cover picture</button></div><div class="tb"><button id="no">Cancel</button><button id="sv" class="p">Save</button></div><div class="tb" style="justify-content:flex-start;border-top:1px solid var(--bd);padding-top:10px"><button id="del">Delete movie…</button><span id="cf" style="display:none;gap:8px"><button id="no2">Keep it</button><button id="yes" class="dg">Yes, delete</button></span></div></dialog>
+<input type="file" id="fx" accept="image/*" hidden>
+<div id="toast">Movie deleted <button id="undo">Undo</button></div>
+<script>
+const SEED=`Carnaval|0|
+Bad Day 2026|4|Fun
+Baywatch 2017|2|
+Woman with no Filter|1|Funny
+Permafrost|5|
+Miss Congeniality|5|
+The Lost City 2022|5|
+Anaconda 2025|3|
+White Chicks|4|Funny+
+Ladies First|2|Funny
+Never Surrender|3|Violent
+Wrath of the Titans|2|
+My Secret Santa|1|
+The Heat|4|Funny!
+Jupiter Ascending|5|
+Damsel|5|
+Oblivion (2013)|4|
+Tomb Raider|5|
+Sentinelle|4|
+Odyssey|2|Just 1.5hr, Plex Pro
+The Crush|0|
+Heart of Stone|3|
+Guarding Stars|5|
+The Truthers|1|
+The Secret Woman|4|
+Those Who Wish Me Dead|3|
+The Christmas Switch|3|
+Red Notice|5|
+The Mother|5|
+Kill Bill 1|2|
+Gandhari|4|Indian
+Killer|1|
+Trigger Warning|4|
+Novocaine|5|
+Animals|2|A bit slow
+Unabomber|4|History
+Cradle 2 the Grave|3|Violent
+Desperado|1|Very violent
+Kidnap|1|
+The Hunt|3|
+The Punisher|4|Violent
+Double Jeopardy|5|
+Ladies in Black|5|
+Miss Congeniality 2|1|
+Elize|3|
+The Brave One|4|
+APEX|5|Australia
+People We Meet on Vacation|1|
+Ad Vitam|4|
+The Beautician and the Beast|5|Very funny
+Cellular|4|
+The Rip|3|
+Me Before You|4|
+Hanna|3|But violent
+Death Wish|4|
+The Woman in Cabin 10|3|
+It Ends With Us|2|Sad, long movie about domestic violence
+Champagne Problems|3|Funny and romantic
+Abigail|1|Scary movie
+Welcome to Sudden Death|2|
+Interstellar|4|Scientifically robust, fantastic movie!
+Client List|1|
+Flight Plan|4|
+Inside Man|4|
+Almost Cops|1|Rotterdam
+The Good Liar|3|
+The Shallows|1|Sharks movie
+Cape Fear|3|1991, top cast
+Titan: Ocean Gate sub|4|
+Case 39|1|Very scary horror movie
+Empire Records|0|Childish, 1995
+The Shadow Strays|0|Very violent
+Squad 36|0|Horrible end
+Lou|3|Action-packed
+Unsung Hero|3|Music
+Ali Wong|2|
+Exterritorial|3|
+355|4|But violent
+Back in Action|3|
+La Dolce Vita|4|
+Annihilation|1|A bit amateurish
+Last Holiday|3|Funny
+Something in the Water|1|
+Lonely Planet|3|
+The Intern|3|Funny
+Knight and Day|4|Diaz & Cruise
+Ferry|4|Violent
+Beyoncé Bowl|1|Nice show
+Pink documentary|1|OK
+Jerry Springer documentary|1|Interesting
+AVICII: I’m Tim|4|
+AVICII: My Last Show|4|
+Ferry 2|2|
+Bad Boys|0|Violent, poor humor
+The Mountain Between Us|4|
+Don’t Move|4|
+De Terugreis|1|
+Rebel Ridge|1|
+Shooter|2|
+Land of Bad|0|
+Get Carter|2|
+Craigslist Killer|2|
+Taken 3|3|
+Taken 2|3|
+Taken|3|
+The Union|1|
+Atlas|2|
+Madame Web|3|
+Irish Wish|1|
+Notting Hill|2|
+The Tourist|3|A. Jolie
+Silent Night|1|Very violent
+Mother of the Bride|2|
+It’s Complicated|2|M. Streep
+Titanic|3|
+Find Me Falling|3|
+Man on Fire|3|Kidnapped kid, Denzel W.
+Vanished into the Night|1|
+Law Abiding Citizen|0|
+Neem Me Mee|3|
+The Impossible|3|Tsunami
+Beverly Hills Cop|2|
+Babylon|0|
+Miss Bala|2|
+Kiss the Girls|2|
+The Proposal|2|Funny
+The Lost City|3|S. Bullock
+Four Brothers|3|But violent
+Enough|2|Very sad
+The Abyss|3|
+Skyscraper|3|Dwayne Johnson
+Battleship|3|Alien ships
+Beyoncé|0|BLM-racistic
+13: The Musical|0|For teenagers
+Beautiful Rebel|0|Much misery
+Sniper|1|
+The Greatest Showman|3|
+Whitney Houston: I Wanna Dance|3|
+Pretty Woman|3|
+Safe|2|But too violent
+The Equalizer|3|Denzel Washington vs Russian mafia
+Monster|0|
+Einstein and the Bomb|3|
+The Devil Wears Prada|1|
+The Peacemaker|4|
+The American|2|
+Deep Fear|4|
+Sex Tape|0|
+American Pie|1|Childish
+Eurovision Song Contest|3|
+No Hard Feelings|3|Funny
+Salt|1|Violent cold war movie
+Proud Mary|2|
+Lift|3|
+Marriage Escape|3|
+Kandahar|2|Sad
+Blue Thunder|2|😁
+Last Call Istanbul|1|Strange end
+Leave the World Behind|0|Good movie but ridiculous end
+Angel Has Fallen|3|
+Pain Hustlers|2|
+Snake Eyes|1|Too violent
+Wingwomen|2|
+Ballerina|3|But violent
+The Mechanic|3|
+Midway|3|
+Love Is in the Air|2|
+Hidden Strike|2|
+Inglourious Basterds|3|
+65|0|Jurassic Park-like
+Murder Mystery 2|1|
+Maximum Risk|3|
+Johnny English Strikes Again|2|
+Seduction|2|South African series
+Sea of Time|3|Dutch movie
+False Profile|2|Series, 10 episodes
+Extraction 2|0|Too violent, no plot
+Fierce|2|
+Maestro in Blue S1|3|
+Footloose|3|
+Beautiful Life|2|
+Burlesque|3|
+The Prom|2|
+AKA|1|Very violent
+Fubar|3|
+Mother’s Day|0|
+Tourist Guide to Love|1|
+Vendetta|1|
+The Woman King|2|
+Harriet|3|
+Pornhub documentary|0|Boring
+MH370 disappearance documentary|3|
+Soof 3|3|
+The Takeover|3|
+Yesterday|3|
+Stromboli|2|
+Bullet Train|1|
+Pamela|0|
+Dreamland|1|
+The Mustang|1|
+Glass Onion|3|Daniel Craig
+Rogue Agent|0|Fraud, boring
+Flight|1|Drunk captain
+Outside the Wire|1|Robot soldier uncontrolled
+The Downfall|1|Hitler et al
+Operation Finale|1|Eichmann to Israel
+The Old Guard|1|Immortals
+The Founder|1|McDonald’s
+Logan|1|Wolverine, Amazon Prime
+Extraction|1|Bangladesh
+6 Underground|1|Kill dictator
+Men in Black International 2019|-|
+Star Wars 7|1|Blu-ray
+Peter Pannekoek: Later was alles beter|1|
+Best Standup 2020|1|
+The Angel|1|Egypt, Israel
+Colombiana|1|Revenge for murdered family
+The Highwaymen|1|Killing Bonnie & Clyde
+Jochem Myer|1|
+Aquaman|1|Stop Atlantis king
+Fast & Furious 8|1|Stop nuclear sub
+Lenette van Dongen|0|
+Stripes|1|Losers join US army, very funny
+Outlaw King|1|UK vs Scotland
+Deepwater Horizon|1|
+I Am Mother|0|
+First They Killed My Father|1|Cambodia
+Below Zero|1|Spain, police + prisoners
+Spectral|1|Human-designed creatures
+Godzilla 1 and 2|-|
+The Woman in Black|1|Horror movie
+Outpost|0|US vs Taliban in Afghanistan
+Carrie|0|Bullied teenage girl revenge
+News of the World|1|Old army captain in the Wild West reads the news
+Death Sentence|0|Dad avenges son, gang war, very sad and violent
+The Foreigner|2|Chinese man chases Irish terrorists who killed his daughter
+Edge of Darkness|1|Boston cop goes after killers of daughter
+12 Strong|1|Afghanistan battle
+Django Unchained|1|
+The Italian Job|1|Gold heist with Charlize Theron
+Death Wish (Bruce Willis)|1|
+The Magnificent Seven|1|Denzel Washington
+Chernobyl 1986|-|Touching and sad
+The Core|1|Travel to earth’s center
+Assassin’s End|1|
+Forgotten Battle|3|Slag om de Westerschelde
+Sully|1|Hudson River landing
+Special Forces|1|Afghanistan reporter
+Don’t Look Up|1|Comet hitting earth and dirty US politics
+The Unforgivable|1|Sandra Bullock
+Power of the Dog|-|OK
+Bohemian Rhapsody|2|Queen movie
+Ice Road|1|
+13 Hours|0|Benghazi, chaotic
+Anna|1|Good espionage, Russia`;
+const SEEDED=SEED.split('\n').map((l,i)=>{const[t,r,o]=l.split('|');return{id:'s'+(i+1),t,r,o:o||'',ts:i+1}});
+let M=[],col=null,as=null,dl=null,canW=false,pend=null,last=null,tm;
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const note=t=>{$('note').textContent=t;$('note').style.display=t?'block':'none'};
+const rc=m=>m.r==='-'?'#b5b5bd':['#e5484d','#8b8b94','#e08a3c','#4c8dff','#2fb36d','#f5a623'][+m.r]||'#b5b5bd';
+const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const cu=m=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(m.c||'');
+async function w(f){try{await f()}catch(e){note('Couldn’t save that. You may only have view access, so ask the owner for edit access.')}}
+function stars(m){let h='<span class="dn'+(m.r==='0'?' on':'')+'" data-i="'+m.id+'" data-v="0">👎</span>';
+for(let v=1;v<=5;v++)h+='<span class="'+(m.r!=='-'&&+m.r>=v?'on':'')+'" data-i="'+m.id+'" data-v="'+v+'">★</span>';return h}
+function render(){
+const rated=M.filter(m=>m.r!=='-'&&m.r!=='0'),q=$('q').value.toLowerCase(),f=$('fl').value,so=$('so').value;
+$('n').textContent=M.length;
+$('a').textContent=rated.length?(rated.reduce((s,m)=>s+ +m.r,0)/rated.length).toFixed(1):'–';
+$('f').textContent=M.filter(m=>m.r==='5').length;$('d').textContent=M.filter(m=>m.r==='0').length;
+const c=['0','1','2','3','4','5'].map(v=>M.filter(m=>m.r===v).length),mx=Math.max(1,...c);
+$('dist').innerHTML=c.map((n,i)=>'<div style="background:'+rc({r:String(i)})+';height:'+Math.round(n/mx*100)+'%" title="'+n+'"><i>'+(i?i:'👎')+'</i></div>').join('');
+let L=M.filter(m=>(f==='all'||m.r===f)&&((m.t||'')+' '+(m.o||'')).toLowerCase().includes(q));
+if(so==='new')L=L.slice().reverse();
+else if(so==='hi')L=L.slice().sort((a,b)=>(b.r==='-'?-1:+b.r)-(a.r==='-'?-1:+a.r));
+else L=L.slice().sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+$('g').innerHTML=L.map(m=>{const t=m.t||'?';return'<div class="m" style="--rc:'+rc(m)+'"><div class="po" data-cv="'+esc(m.id)+'" title="Tap to set a cover" style="'+(cu(m)?'background:url('+m.c+') center/cover':'background:linear-gradient(135deg,hsl('+hue(t)+' 60% 48%),hsl('+(hue(t)+50)+' 60% 28%))')+'">'+(cu(m)?'':esc(t[0].toUpperCase()))+'</div><div class="bd"><button class="x" data-menu="'+esc(m.id)+'" title="More options">⋯</button><h3>'+esc(t)+'</h3><div class="s">'+stars(m)+'</div>'+(m.o?'<p>'+esc(m.o)+'</p>':'')+'</div></div>'}).join('')||'<p class="mu">No movies match.</p>';
+}
+function img(f){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,240/i.height),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.8)};i.onerror=no;i.src=URL.createObjectURL(f)})}
+$('g').onclick=e=>{const d=e.target.dataset;if(!canW)return;
+if(d.menu){pend=M.find(m=>m.id===d.menu);if(!pend)return;$('et').value=pend.t||'';$('eo').value=pend.o||'';$('rmc').style.display=cu(pend)&&as?'':'none';$('cf').style.display='none';$('del').style.display='';$('dlg').showModal();return}
+if(d.cv){if(as){$('fx').dataset.id=d.cv;$('fx').click()}return}
+if(d.i){const m=M.find(m=>m.id===d.i);if(m)w(()=>col.doc(m.id).update({r:m.r===d.v?'-':d.v}))}};
+$('no').onclick=()=>$('dlg').close();
+$('sv').onclick=()=>w(async()=>{const t=$('et').value.trim();await col.doc(pend.id).update({t:t||pend.t,o:$('eo').value.trim()});$('dlg').close()});
+$('rmc').onclick=()=>w(async()=>{await col.doc(pend.id).update({c:null});$('rmc').style.display='none'});
+$('del').onclick=()=>{$('del').style.display='none';$('cf').style.display='flex'};
+$('no2').onclick=()=>{$('cf').style.display='none';$('del').style.display=''};
+$('yes').onclick=()=>w(async()=>{const{id,...data}=pend;last={id,data};await col.doc(id).delete();$('dlg').close();$('toast').style.display='flex';clearTimeout(tm);tm=setTimeout(()=>$('toast').style.display='none',8000)});
+$('undo').onclick=()=>{if(last){const l=last;last=null;w(()=>col.doc(l.id).set(l.data))}$('toast').style.display='none'};
+$('fx').onchange=e=>{const f=e.target.files[0],id=e.target.dataset.id;e.target.value='';if(f&&as)w(async()=>{const u=await as.upload(await img(f));await col.doc(id).update({c:u.id})})};
+$('go').onclick=()=>{const t=$('t').value.trim();if(!t){$('t').focus();return}
+w(async()=>{const f=$('cv').files[0],m={t,r:$('r').value,o:$('o').value.trim(),ts:Date.now()};if(f&&as)m.c=(await as.upload(await img(f))).id;await col.doc('u'+Date.now()).set(m);$('t').value=$('o').value=$('cv').value='';$('r').value='-'})};
+$('ex').onclick=()=>w(async()=>{const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';await dl.save({filename:'my-movies.csv',data:'Title,Rating,Note\n'+M.map(m=>[q(m.t),m.r==='-'?'':m.r==='0'?'thumbs down':m.r,q(m.o)].join(',')).join('\n')})});
+$('seed').onclick=()=>w(async()=>{const b=$('seed');b.disabled=true;const have=new Set(M.map(m=>m.id)),todo=SEEDED.filter(m=>!have.has(m.id));
+for(let i=0;i<todo.length;i+=10){await Promise.all(todo.slice(i,i+10).map(m=>col.doc(m.id).set({t:m.t,r:m.r,o:m.o,ts:m.ts})));b.textContent='Loading… '+Math.min(i+10,todo.length)+'/'+todo.length}});
+['q','fl','so'].forEach(i=>$(i).oninput=render);render();
+let D;try{D=JSON.parse(localStorage.getItem('movies-v2'))}catch(e){}
+if(!D)D=Object.fromEntries(SEEDED.map(m=>[m.id,{t:m.t,r:m.r,o:m.o,ts:m.ts}]));
+const sv=()=>{try{localStorage.setItem('movies-v2',JSON.stringify(D))}catch(e){note('Couldn’t save: browser storage is full or blocked.')}};
+const pub=()=>{M=Object.entries(D).map(([id,v])=>({id,...v})).sort((a,b)=>(a.ts||0)-(b.ts||0));render()};
+col={doc:id=>({set:async v=>{D[id]={...v};sv();pub()},update:async v=>{D[id]={...D[id],...v};sv();pub()},delete:async()=>{delete D[id];sv();pub()}})};
+as={upload:b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok({id:r.result});r.readAsDataURL(b)})};
+dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}};
+canW=true;$('ex').style.display='';note('');pub();
+</script></body></html>
