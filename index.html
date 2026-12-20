@@ -41,7 +41,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);colo
 <div class="box"><b id="d">0</b><span>Thumbs down</span></div>
 <div class="box" style="grid-column:span 2"><span>Ratings (👎, 1–5★)</span><div class="dist" id="dist"></div></div>
 </div>
-<div id="note" class="box mu" style="margin-bottom:12px">Loading…</div><div class="row" style="margin-bottom:12px"><button class="p" id="seed" style="display:none">Load my movie list (first-time setup)</button><button id="ex" style="display:none">⬇ Download list (CSV)</button></div>
+<div id="note" class="box mu" style="margin-bottom:12px">Loading…</div><div class="row" style="margin-bottom:12px"><button class="p" id="seed" style="display:none">Load my movie list (first-time setup)</button><button id="ex" style="display:none">⬇ Download list (CSV)</button><button id="cvr">🖼 Find covers automatically</button></div>
 <div class="box add"><h2>Add a movie</h2><span class="mu">Tips: tap the stars on a card to re-rate, tap its picture to add a cover, tap ⋯ to edit.</span>
 <div class="row"><input id="t" placeholder="Title"><select id="r"><option value="-">Unrated</option><option value="0">👎 Didn’t like</option><option value="1">★ 1</option><option value="2">★★ 2</option><option value="3">★★★ 3</option><option value="4">★★★★ 4</option><option value="5">★★★★★ 5</option></select></div>
 <textarea id="o" rows="2" placeholder="Short description or note"></textarea>
@@ -49,6 +49,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);colo
 <button class="p" id="go">Add movie</button></div>
 <div class="row bar"><input id="q" placeholder="Search title or note…"><select id="fl"><option value="all">All ratings</option><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option><option value="2">2★</option><option value="1">1★</option><option value="0">👎</option><option value="-">Unrated</option></select><select id="so"><option value="new">Newest first</option><option value="hi">Highest rated</option><option value="az">A–Z</option></select></div>
 <div class="grid" id="g"></div>
+<p class="mu" style="margin-top:16px">Cover images come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 <dialog id="dlg"><b>Edit movie</b><div style="display:grid;gap:8px;margin-top:10px"><input id="et" placeholder="Title"><textarea id="eo" rows="2" placeholder="Note"></textarea><button id="rmc">Remove cover picture</button></div><div class="tb"><button id="no">Cancel</button><button id="sv" class="p">Save</button></div><div class="tb" style="justify-content:flex-start;border-top:1px solid var(--bd);padding-top:10px"><button id="del">Delete movie…</button><span id="cf" style="display:none;gap:8px"><button id="no2">Keep it</button><button id="yes" class="dg">Yes, delete</button></span></div></dialog>
 <input type="file" id="fx" accept="image/*" hidden>
 <div id="toast">Movie deleted <button id="undo">Undo</button></div>
@@ -314,7 +315,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({
 const note=t=>{$('note').textContent=t;$('note').style.display=t?'block':'none'};
 const rc=m=>m.r==='-'?'#b5b5bd':['#e5484d','#8b8b94','#e08a3c','#4c8dff','#2fb36d','#f5a623'][+m.r]||'#b5b5bd';
 const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
-const cu=m=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(m.c||'');
+const cu=m=>/^(data:image\/jpeg;base64,[A-Za-z0-9+\/=]+|https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[\w.\-]+)$/.test(m.c||'');
 async function w(f){try{await f()}catch(e){note('Couldn’t save that. You may only have view access, so ask the owner for edit access.')}}
 function stars(m){let h='<span class="dn'+(m.r==='0'?' on':'')+'" data-i="'+m.id+'" data-v="0">👎</span>';
 for(let v=1;v<=5;v++)h+='<span class="'+(m.r!=='-'&&+m.r>=v?'on':'')+'" data-i="'+m.id+'" data-v="'+v+'">★</span>';return h}
@@ -349,6 +350,18 @@ w(async()=>{const f=$('cv').files[0],m={t,r:$('r').value,o:$('o').value.trim(),t
 $('ex').onclick=()=>w(async()=>{const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';await dl.save({filename:'my-movies.csv',data:'Title,Rating,Note\n'+M.map(m=>[q(m.t),m.r==='-'?'':m.r==='0'?'thumbs down':m.r,q(m.o)].join(',')).join('\n')})});
 $('seed').onclick=()=>w(async()=>{const b=$('seed');b.disabled=true;const have=new Set(M.map(m=>m.id)),todo=SEEDED.filter(m=>!have.has(m.id));
 for(let i=0;i<todo.length;i+=10){await Promise.all(todo.slice(i,i+10).map(m=>col.doc(m.id).set({t:m.t,r:m.r,o:m.o,ts:m.ts})));b.textContent='Loading… '+Math.min(i+10,todo.length)+'/'+todo.length}});
+$('cvr').onclick=async()=>{
+let k=localStorage.getItem('tmdbkey')||'';k=(prompt('Paste your free TMDB API key (themoviedb.org → Settings → API):',k)||'').trim();if(!k)return;
+try{localStorage.setItem('tmdbkey',k)}catch(e){}
+const b=$('cvr'),todo=M.filter(m=>!cu(m));let n=0,got=0,bad=false;b.disabled=true;
+const one=async m=>{const y=((m.t||'').match(/\b(19|20)\d\d\b/)||[])[0],q=(m.t||'').replace(/\(?\b(19|20)\d\d\b\)?/,'').replace(/[:()]/g,' ').trim();
+try{const r=await fetch('https://api.themoviedb.org/3/search/movie?api_key='+encodeURIComponent(k)+'&query='+encodeURIComponent(q)+(y?'&year='+y:''));
+if(r.status===401){bad=true;return}
+const j=await r.json(),p=j.results&&j.results[0]&&j.results[0].poster_path;
+if(p&&/^\/[\w.\-]+$/.test(p)){D[m.id]={...D[m.id],c:'https://image.tmdb.org/t/p/w185'+p};got++}}catch(e){}
+b.textContent='Finding covers… '+(++n)+'/'+todo.length};
+for(let i=0;i<todo.length&&!bad;i+=5){await Promise.all(todo.slice(i,i+5).map(one));sv();pub()}
+b.disabled=false;b.textContent='🖼 Find covers automatically';note(bad?'That API key didn’t work. Check it and try again.':'Found '+got+' covers. Wrong picture? Tap ⋯ on the movie to remove it, or tap the picture to use your own.')};
 ['q','fl','so'].forEach(i=>$(i).oninput=render);render();
 let D;try{D=JSON.parse(localStorage.getItem('movies-v2'))}catch(e){}
 if(!D)D=Object.fromEntries(SEEDED.map(m=>[m.id,{t:m.t,r:m.r,o:m.o,ts:m.ts}]));
