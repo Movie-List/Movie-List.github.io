@@ -82,6 +82,7 @@ dialog[open]{display:flex;flex-direction:column}
 .tabs a{flex:1;text-align:center;padding:11px 8px;text-decoration:none;color:var(--mu);font-weight:600;border-bottom:3px solid transparent}
 .tabs a.on{color:var(--ac);border-color:var(--ac)}
 @media(max-width:800px){.tabs a{padding:13px 6px}}
+.gn{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--sel);color:var(--ac);margin:6px 6px 0 0}
 details summary{cursor:pointer;padding:8px 0;font-weight:600}details .fl{overflow:visible;flex:none}
 </style></head><body>
 <header><h1>🎬 My Movie Collection</h1><input id="q" type="search" placeholder="Search title, summary, review…"><button class="btn p" id="add">+ Add movie</button><button class="btn" id="tb">Tools</button></header>
@@ -97,7 +98,7 @@ details summary{cursor:pointer;padding:8px 0;font-weight:600}details .fl{overflo
 <label>Platform<input id="ep" list="pl" placeholder="Netflix, Plex, cinema…"></label>
 <div class="two"><label>Rating (0–5)<select id="er"><option value="">Not rated</option><option value="0">0 – didn’t like it</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select></label><label>Date watched<input id="ev" type="date"></label></div>
 <label>My review / comment<textarea id="en" rows="3"></textarea></label>
-<details id="more"><summary>Year, summary and cover <span class="mu">(filled in automatically)</span></summary><div class="fl" style="margin-top:10px"><label>Year<input id="ey" type="number" min="1880" max="2100"></label><label>Summary<textarea id="es" rows="3"></textarea></label>
+<details id="more"><summary>Year, runtime, summary, genres and cover <span class="mu">(filled in automatically)</span></summary><div class="fl" style="margin-top:10px"><div class="two"><label>Year<input id="ey" type="number" min="1880" max="2100"></label><label>Runtime (minutes)<input id="ert" type="number" min="1" max="1000"></label></div><label>Summary<textarea id="es" rows="3"></textarea></label><label>Genres, separated by commas<input id="eg"></label>
 <div class="cr"><div class="cv" id="pv"></div><div><button class="btn" id="up">Choose cover picture…</button><button class="btn" id="rc">Remove cover</button><button class="btn" id="lk">Look up again</button></div></div></div></details></div>
 <datalist id="pl"></datalist><input type="file" id="fx" accept="image/*" hidden>
 <div class="ft"><span id="dz"><button class="btn" id="dl">Delete movie…</button><span id="cf" hidden><button class="btn" id="no2">Keep it</button> <button class="btn d" id="yes">Yes, delete</button></span></span><span style="flex:1"></span><button class="btn" id="cn">Cancel</button><button class="btn p" id="sv">Save</button></div></dialog>
@@ -109,7 +110,7 @@ details summary{cursor:pointer;padding:8px 0;font-weight:600}details .fl{overflo
 <button class="btn" id="csv">Export as CSV (spreadsheet)</button>
 <button class="btn" id="bkp">Download a backup (.json)</button>
 <button class="btn" id="rs">Restore from a backup…</button><input type="file" id="fr" accept=".json,application/json" hidden>
-<p class="mu">Once a free TMDB key is saved here, the year, summary and cover are filled in automatically when you add a movie and whenever you open the page. Anything you typed yourself is never overwritten. A lookup can pick the wrong movie, so check the result. This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div>
+<p class="mu">Once a free TMDB key is saved here, the year, runtime, summary, genres and cover are filled in automatically when you add a movie and whenever you open the page. Anything you typed yourself is never overwritten. A lookup can pick the wrong movie, so check the result. This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div>
 <div class="ft"><button class="btn" id="tc">Close</button></div></dialog>
 <div id="msg"></div>
 <button class="fab" id="fab" aria-label="Add movie">+</button>
@@ -120,7 +121,9 @@ const cu=m=>/^(data:image\/jpeg;base64,[A-Za-z0-9+\/=]+|https:\/\/image\.tmdb\.o
 const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
 const fmt=d=>d?new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
 const stars=r=>r==null?'<span class="mu">Not rated</span>':r===0?'<span class="mu">0 – didn’t like</span>':'<span class="stars">'+'★'.repeat(r)+'<i>'+'★'.repeat(5-r)+'</i></span>';
-const clean=x=>({id:String(x.id||'m'+Math.random().toString(36).slice(2)),t:String(x.t||'').slice(0,200),y:Number.isInteger(x.y)&&x.y>1800&&x.y<2200?x.y:null,s:String(x.s||'').slice(0,3000),p:String(x.p||'').slice(0,60),r:Number.isInteger(x.r)&&x.r>=0&&x.r<=5?x.r:null,n:String(x.n||'').slice(0,3000),v:/^\d{4}-\d\d-\d\d$/.test(x.v)?x.v:'',c:cu(x)?x.c:'',x:x.x?1:0});
+const clean=x=>({id:String(x.id||'m'+Math.random().toString(36).slice(2)),t:String(x.t||'').slice(0,200),y:Number.isInteger(x.y)&&x.y>1800&&x.y<2200?x.y:null,s:String(x.s||'').slice(0,3000),rt:Number.isInteger(x.rt)&&x.rt>0&&x.rt<1000?x.rt:null,p:String(x.p||'').slice(0,60),r:Number.isInteger(x.r)&&x.r>=0&&x.r<=5?x.r:null,n:String(x.n||'').slice(0,3000),v:/^\d{4}-\d\d-\d\d$/.test(x.v)?x.v:'',c:cu(x)?x.c:'',g:Array.isArray(x.g)?x.g.map(s=>String(s).trim().slice(0,40)).filter(Boolean).slice(0,8):[],x:x.x?1:0});
+function fmtRt(n){const h=Math.floor(n/60),m=n%60;return((h?h+' h ':'')+(m||!h?m+' min':'')).trim()}
+const GEN={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',9648:'Mystery',10749:'Romance',878:'Science Fiction',10770:'TV Movie',53:'Thriller',10752:'War',37:'Western'};
 let L=null;try{const x=JSON.parse(localStorage.getItem(K));if(Array.isArray(x))L=x.map(clean)}catch(e){}
 if(!L)L=SEED.map(a=>clean({id:'s'+a[7],t:a[0],y:a[1],s:a[2],p:a[3],r:a[4],n:a[5],v:a[6]}));
 const OLDS={"s91":"My last show","s212":"Daniel Craig","s213":"Fraude","s214":"Drunk captain","s215":"Robot soldier uncontrolled","s216":"Untergang Hitler et al","s217":"Eichman to Israel","s218":"Immortals","s219":"Alien ships","s220":"McDonalds","s221":"Wolverine; Amazon Prime","s222":"Bangladesh","s223":"Kill dictator","s225":"Bluray","s228":"Egypt Israel","s229":"Revenge for murdered family","s230":"Killing Bonny & Clyde","s232":"Stop Atlantis king","s233":"Stop nuclear sub","s235":"Loosers join US army - very funny","s236":"UK vs Scotland","s239":"Cambodia","s240":"Spain police + prisoners","s241":"Human-designed creaters","s243":"Denzel Washington vs Russian maffia","s244":"Horror movie","s245":"US vs Taliban in Afganistan","s246":"Girl soldier chases russian raper of her sister","s247":"Bullied teenage girl revenge","s248":"Old army captain in the Wild West reads the news","s249":"Dad revenges son and gets into gang war - very sad and violent","s250":"Chinaman chases Irish terrorists who killed his daughter","s251":"Boston cop goes after killers of daughter","s252":"Afghanistan battle","s253":"Black cowboy","s254":"Gold heist with Charlize Theron","s255":"Bruce Willis","s256":"Denzel Washington","s258":"Travel to earth center","s260":"Lara Croft","s261":"Kidnapped kid; Denzel Washington","s262":"Slag om de Westerschelde","s263":"Hudson River landing","s264":"Theft of 3 Cleopatra eggs","s265":"Afganistan reporter","s266":"Dwayn Johnson","s267":"Comet hitting earth and dirty usa politics","s268":"Sandra Bullock","s270":"Queen movie","s273":"Good espionage Russia"};
@@ -129,10 +132,12 @@ const TMDB_KEY='';
 const normT=t=>String(t||'').toLowerCase().replace(/^the /,'').replace(/[^a-z0-9]/g,'');
 function mergeDups(arr){const seen=new Map(),out=[];let removed=0;
 for(const m of arr){const k=normT(m.t);if(!k){out.push(m);continue}const b=seen.get(k);if(!b){seen.set(k,m);out.push(m);continue}
-removed++;if(!b.y&&m.y)b.y=m.y;if(!b.p&&m.p)b.p=m.p;if(!b.s&&m.s)b.s=m.s;if(!cu(b)&&cu(m))b.c=m.c;
+removed++;if(!b.y&&m.y)b.y=m.y;if(!b.p&&m.p)b.p=m.p;if(!b.s&&m.s)b.s=m.s;if(!b.rt&&m.rt)b.rt=m.rt;if(!b.g.length&&m.g.length)b.g=m.g;if(!cu(b)&&cu(m))b.c=m.c;
 if(m.n&&!b.n.includes(m.n))b.n=b.n?b.n+'. '+m.n:m.n;if((m.v||'')>(b.v||''))b.v=m.v;if(b.r==null&&m.r!=null)b.r=m.r}
 return{out,removed}}
 try{if(!localStorage.getItem('mig2')){const r=mergeDups(L);if(r.removed){L=r.out;localStorage.setItem(K,JSON.stringify(L))}localStorage.setItem('mig2','1')}}catch(e){}
+try{if(!localStorage.getItem('mig3')){L.forEach(m=>{if(!m.g.length)m.x=0});localStorage.setItem(K,JSON.stringify(L));localStorage.setItem('mig3','1')}}catch(e){}
+try{if(!localStorage.getItem('mig4')){L.forEach(m=>{if(!m.rt)m.x=0});localStorage.setItem(K,JSON.stringify(L));localStorage.setItem('mig4','1')}}catch(e){}
 let showDet=false,sel=null,F=['all',''],S='t',V='list',Q='',cur=null,isNew=false,tc='',last=null,tm_;
 function toast(h,ms=6000){const m=$('msg');m.innerHTML=h;m.style.display='flex';clearTimeout(tm_);if(ms)tm_=setTimeout(()=>m.style.display='none',ms)}
 function save(){try{localStorage.setItem(K,JSON.stringify(L))}catch(e){toast('Couldn’t save: browser storage is full. Download a backup and remove some covers.',0)}}
@@ -141,11 +146,13 @@ function match(m){const[k,v]=F;
 if(k==='p'&&(m.p||'—')!==v)return 0;
 if(k==='r'&&String(m.r==null?'none':m.r)!==v)return 0;
 if(k==='y'&&(m.y?Math.floor(m.y/10)*10+'s':'Unknown')!==v)return 0;
+if(k==='g'&&!m.g.includes(v))return 0;
 if(k==='w'&&(v==='yes')!==!!m.v)return 0;
-return!Q||[m.t,m.s,m.n,m.p,m.y].join(' ').toLowerCase().includes(Q)}
+return!Q||[m.t,m.s,m.n,m.p,m.y,m.g.join(' ')].join(' ').toLowerCase().includes(Q)}
 function facets(){const o=[['all','','All movies',L.length,'']],cnt=f=>{const c={};L.forEach(m=>{const k=f(m);c[k]=(c[k]||0)+1});return c};
 const P=cnt(m=>m.p||'—');Object.keys(P).sort().forEach(k=>o.push(['p',k,k==='—'?'No platform':k,P[k],'Platform']));
 const R=cnt(m=>m.r==null?'none':m.r);['5','4','3','2','1','0','none'].forEach(k=>R[k]&&o.push(['r',k,k==='none'?'Not rated':k+(k==='1'?' star':' stars'),R[k],'Rating']));
+const G={};L.forEach(m=>m.g.forEach(g=>G[g]=(G[g]||0)+1));Object.keys(G).sort().forEach(k=>o.push(['g',k,k,G[k],'Genre']));
 const Y=cnt(m=>m.y?Math.floor(m.y/10)*10+'s':'Unknown');Object.keys(Y).sort().reverse().forEach(k=>o.push(['y',k,k,Y[k],'Decade']));
 const W=cnt(m=>m.v?'yes':'no');if(W.yes)o.push(['w','yes','Has a watch date',W.yes,'Watched']);if(W.no)o.push(['w','no','No watch date',W.no,'Watched']);return o}
 function render(){const fc=facets();let h='',g='',sh='';
@@ -158,17 +165,17 @@ let l=L.filter(match);const c={t:(a,b)=>a.t.localeCompare(b.t),y:(a,b)=>(b.y||0)
 if(S==='a')l.reverse();else l.sort(c[S]);
 $('cnt').textContent=l.length+(l.length===1?' movie':' movies')+(l.length<L.length?' of '+L.length:'');
 $('list').className=V==='grid'?'g':'';
-$('list').innerHTML=l.map(m=>V==='grid'?'<div class="t'+(m.id===sel?' on':'')+'" data-id="'+esc(m.id)+'">'+cov(m)+'<b>'+esc(m.t)+'</b><span class="mu">'+esc(m.y||'')+'</span></div>':'<div class="r'+(m.id===sel?' on':'')+'" data-id="'+esc(m.id)+'">'+cov(m,46,66)+'<div class="ri"><b>'+esc(m.t)+'</b><span class="mu">'+esc([m.y,m.p].filter(Boolean).join(' · '))+'</span><span class="ms">'+stars(m.r)+'</span><span class="sm">'+esc(m.s||m.n)+'</span></div><div class="rr">'+stars(m.r)+'<span class="mu">'+fmt(m.v)+'</span></div></div>').join('')||'<p class="mu" style="padding:20px">No movies match. Try another search or filter.</p>';
+$('list').innerHTML=l.map(m=>V==='grid'?'<div class="t'+(m.id===sel?' on':'')+'" data-id="'+esc(m.id)+'">'+cov(m)+'<b>'+esc(m.t)+'</b><span class="mu">'+esc(m.y||'')+'</span></div>':'<div class="r'+(m.id===sel?' on':'')+'" data-id="'+esc(m.id)+'">'+cov(m,46,66)+'<div class="ri"><b>'+esc(m.t)+'</b><span class="mu">'+esc([m.y,m.rt?fmtRt(m.rt):'',m.p,m.g.slice(0,3).join(', ')].filter(Boolean).join(' · '))+'</span><span class="ms">'+stars(m.r)+'</span><span class="sm">'+esc(m.s||m.n)+'</span></div><div class="rr">'+stars(m.r)+'<span class="mu">'+fmt(m.v)+'</span></div></div>').join('')||'<p class="mu" style="padding:20px">No movies match. Try another search or filter.</p>';
 document.querySelectorAll('.vw').forEach(b=>b.classList.toggle('on',b.dataset.v===V));det()}
 function det(){const m=L.find(x=>x.id===sel),d=$('det');if(!m){d.innerHTML='<p class="mu">Select a movie to see its details.</p>';d.classList.remove('open');return}
-d.innerHTML='<button class="btn back" id="dbk">← Back to list</button>'+cov(m)+'<h2>'+esc(m.t)+'</h2><div class="mu">'+esc([m.y,m.p].filter(Boolean).join(' · ')||'No year or platform yet')+'</div><div class="qr"><button class="btn" data-r="0">0</button>'+[1,2,3,4,5].map(n=>'<span data-r="'+n+'" class="'+(m.r!=null&&m.r>=n?'on':'')+'">★</span>').join('')+'</div>'+
+d.innerHTML='<button class="btn back" id="dbk">← Back to list</button>'+cov(m)+'<h2>'+esc(m.t)+'</h2><div class="mu">'+esc([m.y,m.p].filter(Boolean).join(' · ')||'No year or platform yet')+'</div>'+(m.rt?'<div style="margin-top:6px">⏱ <b>'+fmtRt(m.rt)+'</b> <span class="mu">('+m.rt+' minutes)</span></div>':'')+(m.g.length?'<div>'+m.g.map(g=>'<span class="gn">'+esc(g)+'</span>').join('')+'</div>':'')+'<div class="qr"><button class="btn" data-r="0">0</button>'+[1,2,3,4,5].map(n=>'<span data-r="'+n+'" class="'+(m.r!=null&&m.r>=n?'on':'')+'">★</span>').join('')+'</div>'+
 (m.v?'<h4>Watched on</h4><p>'+fmt(m.v)+'</p>':'')+(m.s?'<h4>Summary</h4><p>'+esc(m.s)+'</p>':'')+(m.n?'<h4>My review</h4><p>'+esc(m.n)+'</p>':'')+'<p style="margin-top:16px"><button class="btn p" id="de">Edit</button></p>';
 if(matchMedia('(max-width:1100px)').matches&&showDet){if(!d.classList.contains('open')){d.classList.add('open');try{history.pushState({d:1},'')}catch(e){}}}else d.classList.remove('open')}
 function closeDet(){showDet=false;if(history.state&&history.state.d)history.back();else $('det').classList.remove('open')}
 addEventListener('popstate',()=>{showDet=false;$('det').classList.remove('open')});
 function pv(){const m={t:$('et').value||'?',c:tc};$('pv').outerHTML=cov(m,60,88).replace('class="cv"','class="cv" id="pv"')}
-function edit(id){cur=id?L.find(x=>x.id===id):{t:'',y:null,s:'',p:'',r:null,n:'',v:'',c:''};isNew=!id;$('more').open=false;$('ht').textContent=id?'Edit movie':'Add movie';
-$('et').value=cur.t;$('ey').value=cur.y||'';$('es').value=cur.s;$('ep').value=cur.p;$('er').value=cur.r==null?'':cur.r;$('en').value=cur.n;$('ev').value=cur.v;tc=cur.c;pv();$('dz').hidden=isNew;$('cf').hidden=true;$('dl').hidden=false;$('ed').showModal()}
+function edit(id){cur=id?L.find(x=>x.id===id):{t:'',y:null,rt:null,s:'',p:'',r:null,n:'',v:'',c:'',g:[]};isNew=!id;$('more').open=false;$('ht').textContent=id?'Edit movie':'Add movie';
+$('et').value=cur.t;$('ey').value=cur.y||'';$('es').value=cur.s;$('ert').value=cur.rt||'';$('eg').value=(cur.g||[]).join(', ');$('ep').value=cur.p;$('er').value=cur.r==null?'':cur.r;$('en').value=cur.n;$('ev').value=cur.v;tc=cur.c;pv();$('dz').hidden=isNew;$('cf').hidden=true;$('dl').hidden=false;$('ed').showModal()}
 $('side').onclick=e=>{const b=e.target.closest('.f');if(b){F=[b.dataset.k,b.dataset.v];render()}};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){F=[b.dataset.k,b.dataset.v];render()}};
 $('fab').onclick=()=>edit(null);
@@ -180,7 +187,7 @@ document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{V=b.dataset.v;render(
 $('so').onchange=e=>{S=e.target.value;render()};$('q').oninput=e=>{Q=e.target.value.toLowerCase().trim();render()};
 $('add').onclick=()=>edit(null);$('tb').onclick=()=>$('tools').showModal();$('tc').onclick=()=>$('tools').close();$('cn').onclick=()=>$('ed').close();$('et').oninput=pv;
 $('sv').onclick=()=>{const t=$('et').value.trim();if(!t){$('et').focus();return}
-const o={t,y:+$('ey').value||null,s:$('es').value.trim(),p:$('ep').value.trim(),r:$('er').value===''?null:+$('er').value,n:$('en').value.trim(),v:$('ev').value,c:tc};
+const o={t,y:+$('ey').value||null,rt:+$('ert').value||null,s:$('es').value.trim(),p:$('ep').value.trim(),r:$('er').value===''?null:+$('er').value,n:$('en').value.trim(),v:$('ev').value,c:tc,g:$('eg').value.split(',').map(s=>s.trim()).filter(Boolean)};
 let m=cur;if(isNew){const ex=L.find(m=>normT(m.t)===normT(t));if(ex&&!confirm('“'+ex.t+'” is already in your list'+(ex.r!=null?' (rated '+ex.r+'/5)':'')+'. Add it again?'))return;o.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);o.x=0;L.push(o);sel=o.id;m=o}else{if(t!==cur.t)o.x=0;Object.assign(cur,o)}
 save();$('ed').close();render();
 if(getKey(true)){if(!m.x){toast('Looking up details…',4000);autofill([m],true).then(()=>{})}}else if(isNew)toast('Tip: add a free TMDB key under Tools and the year, summary and cover will fill in by themselves.',9000)};
@@ -191,27 +198,27 @@ function img(f){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{c
 $('up').onclick=()=>$('fx').click();$('rc').onclick=()=>{tc='';pv()};
 $('fx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{tc=await img(f);pv()}catch(x){toast('That file couldn’t be read as a picture.')}};
 function getKey(silent){let k=TMDB_KEY||localStorage.getItem('tmdbkey')||'';if(k||silent)return k;k=(prompt('Paste your free TMDB API key (themoviedb.org → Settings → API):')||'').trim();if(k)try{localStorage.setItem('tmdbkey',k)}catch(e){}return k}
-async function tm(t,y,k,quiet){try{const r=await fetch('https://api.themoviedb.org/3/search/movie?api_key='+encodeURIComponent(k)+'&query='+encodeURIComponent(t)+(y?'&year='+y:''));
+async function tm(t,y,k,quiet,needRt){try{const r=await fetch('https://api.themoviedb.org/3/search/movie?api_key='+encodeURIComponent(k)+'&query='+encodeURIComponent(t)+(y?'&year='+y:''));
 if(r.status===401){localStorage.removeItem('tmdbkey');toast('That TMDB key didn’t work. Check it and try again.');return'bad'}
 const x=((await r.json()).results||[])[0];if(!x)return null;
-return{y:+(x.release_date||'').slice(0,4)||null,s:x.overview||'',c:x.poster_path&&/^\/[\w.\-]+$/.test(x.poster_path)?'https://image.tmdb.org/t/p/w185'+x.poster_path:''}}catch(e){if(!quiet)toast('Couldn’t reach TMDB. Check your internet connection.');return'bad'}}
+const out={rt:null,y:+(x.release_date||'').slice(0,4)||null,s:x.overview||'',g:(x.genre_ids||[]).map(i=>GEN[i]).filter(Boolean),c:x.poster_path&&/^\/[\w.\-]+$/.test(x.poster_path)?'https://image.tmdb.org/t/p/w185'+x.poster_path:''};if(needRt){try{const r2=await fetch('https://api.themoviedb.org/3/movie/'+x.id+'?api_key='+encodeURIComponent(k));if(r2.ok)out.rt=(await r2.json()).runtime||null}catch(e){}}return out}catch(e){if(!quiet)toast('Couldn’t reach TMDB. Check your internet connection.');return'bad'}}
 $('lk').onclick=async()=>{const t=$('et').value.trim();if(!t){$('et').focus();return}const k=getKey();if(!k)return;$('lk').disabled=true;
-const r=await tm(t,+$('ey').value||0,k);$('lk').disabled=false;if(r==='bad')return;
+const r=await tm(t,+$('ey').value||0,k,false,!$('ert').value);$('lk').disabled=false;if(r==='bad')return;
 if(!r){toast('No match found for that title.');return}
-if(!$('ey').value&&r.y)$('ey').value=r.y;if(!$('es').value.trim()&&r.s)$('es').value=r.s;if(!tc&&r.c){tc=r.c;pv()}toast('Info added where it was empty. Check it looks right.')};
+if(!$('ey').value&&r.y)$('ey').value=r.y;if(!$('ert').value&&r.rt)$('ert').value=r.rt;if(!$('es').value.trim()&&r.s)$('es').value=r.s;if(!$('eg').value.trim()&&r.g.length)$('eg').value=r.g.join(', ');if(!tc&&r.c){tc=r.c;pv()}toast('Info added where it was empty. Check it looks right.')};
 let q_=Promise.resolve();const autofill=(l,qt,f)=>q_=q_.then(()=>run(l,qt,f)).catch(()=>{});
 async function run(list,quiet,force){const k=getKey(true);if(!k)return;
-const todo=list.filter(m=>(!m.y||!m.s||!cu(m))&&(force||!m.x));let n=0,got=0,bad=false;
-for(let i=0;i<todo.length&&!bad;i+=5){await Promise.all(todo.slice(i,i+5).map(async m=>{const r=await tm(m.t,m.y||0,k,quiet);if(r==='bad'){bad=true;return}n++;m.x=1;if(!r)return;let ch=0;
-if(!m.y&&r.y){m.y=r.y;ch=1}if(!m.s&&r.s){m.s=r.s;ch=1}if(!cu(m)&&r.c){m.c=r.c;ch=1}got+=ch}));save();render();if(!bad&&todo.length>5)toast('Filling in movie details… '+n+' of '+todo.length,0)}
-if(bad)return;if(todo.length>5)toast('Done. Added details to '+got+' movies. If a picture is wrong, open the movie, tap Edit, and open “Year, summary and cover”.',10000);else $('msg').style.display='none'}
+const todo=list.filter(m=>(!m.y||!m.s||!cu(m)||!m.g.length||!m.rt)&&(force||!m.x));let n=0,got=0,bad=false;
+for(let i=0;i<todo.length&&!bad;i+=5){await Promise.all(todo.slice(i,i+5).map(async m=>{const r=await tm(m.t,m.y||0,k,quiet,!m.rt);if(r==='bad'){bad=true;return}n++;m.x=1;if(!r)return;let ch=0;
+if(!m.y&&r.y){m.y=r.y;ch=1}if(!m.rt&&r.rt){m.rt=r.rt;ch=1}if(!m.s&&r.s){m.s=r.s;ch=1}if(!m.g.length&&r.g.length){m.g=r.g;ch=1}if(!cu(m)&&r.c){m.c=r.c;ch=1}got+=ch}));save();render();if(!bad&&todo.length>5)toast('Filling in movie details… '+n+' of '+todo.length,0)}
+if(bad)return;if(todo.length>5)toast('Done. Added details to '+got+' movies. If a picture is wrong, open the movie, tap Edit, and open “Year, runtime, summary, genres and cover”.',10000);else $('msg').style.display='none'}
 $('bulk').onclick=()=>{const k=getKey();if(!k)return;$('tools').close();autofill(L,false,true)};
 $('setkey').onclick=()=>{const k=(prompt('Paste your free TMDB API key (leave empty to remove it):',localStorage.getItem('tmdbkey')||'')||'').trim();try{k?localStorage.setItem('tmdbkey',k):localStorage.removeItem('tmdbkey')}catch(e){}if(k){$('tools').close();autofill(L,false)}};
 $('mdup').onclick=()=>{const r=mergeDups(L.map(m=>({...m})));if(!r.removed){toast('No duplicate titles found.');return}
 if(!confirm('Found '+r.removed+' duplicate '+(r.removed===1?'entry':'entries')+'. Merge them? The first one of each title is kept, and notes and dates from the others are added to it. Tip: download a backup first.'))return;
 L=r.out;if(!L.some(m=>m.id===sel)){sel=null;showDet=false}save();$('tools').close();render();toast('Merged '+r.removed+' duplicate '+(r.removed===1?'entry':'entries')+'.')};
 function dlf(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('csv').onclick=()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';dlf('Movies_watched.csv','\ufeff'+['Movie Title','Movie Year','Summary','Platform','Rating [0-5]','Review Comment','Date Watched'].join(',')+'\n'+L.map(m=>[q(m.t),m.y||'',q(m.s),q(m.p),m.r??'',q(m.n),m.v].join(',')).join('\n'),'text/csv')};
+$('csv').onclick=()=>{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';dlf('Movies_watched.csv','\ufeff'+['Movie Title','Movie Year','Summary','Platform','Rating [0-5]','Review Comment','Date Watched','Genres','Runtime (min)'].join(',')+'\n'+L.map(m=>[q(m.t),m.y||'',q(m.s),q(m.p),m.r??'',q(m.n),m.v,q(m.g.join(' | ')),m.rt||''].join(',')).join('\n'),'text/csv')};
 $('bkp').onclick=()=>dlf('movie-collection-backup.json',JSON.stringify(L),'application/json');
 $('rs').onclick=()=>$('fr').click();
 $('fr').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x)||!x.length)throw 0;
