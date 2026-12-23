@@ -60,7 +60,7 @@ details summary{cursor:pointer;padding:8px 0;font-weight:600}details .fl{margin-
 @media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}#det{display:none}#det.open{display:block;position:fixed;inset:0;z-index:20;height:100vh;height:100dvh;max-height:none;border:0;overflow:auto;align-self:stretch}.back{display:block}}
 @media(max-width:800px){
 header{flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 10px}
-header h1{flex:1;font-size:19px}#q{order:3;flex:0 0 100%;max-width:none;min-height:44px}#add{display:none}header .btn{min-height:40px}
+header h1{flex:1;font-size:19px}#q{order:3;flex:0 0 100%;max-width:none;min-height:44px}#add{display:none}header .btn{min-height:40px;padding:7px 10px}header h1{font-size:17px!important}
 .tabs a{padding:13px 6px}
 .chips{padding:10px 12px}
 #fb{display:inline-block}#fp{display:none;flex-direction:column;align-items:stretch;padding:10px 12px}#fp.open{display:flex}#fp select{flex:none}
@@ -81,8 +81,8 @@ dialog[open]{display:flex;flex-direction:column}
 .fab{display:flex;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ac);color:#fff;border:0;font-size:34px;line-height:1;align-items:center;justify-content:center;box-shadow:0 4px 14px #0006;z-index:10;cursor:pointer;padding:0}
 }
 </style></head><body>
-<header><h1>💿 My Disc Collection</h1><input id="q" type="search" placeholder="Search title, director, year…"><button class="btn p" id="add">+ Add disc</button><button class="btn" id="tb">Tools</button></header>
-<nav class="tabs"><a href="index.html">🏠 Home</a><a href="reviews.html">⭐ My reviews</a><a href="blurays.html" class="on">💿 Disc collection</a></nav>
+<header><h1>💿 My Disc Collection</h1><input id="q" type="search" placeholder="Search title, director, year…"><button class="btn p" id="add">+ Add disc</button><button class="btn" id="rf" title="Fill in missing covers, summaries, genres and durations">↻ Refresh</button><button class="btn" id="tb">Tools</button></header>
+<nav class="tabs"><a href="index.html">🏠 Home</a><a href="reviews.html">⭐ Reviews</a><a href="blurays.html" class="on">💿 Discs</a></nav>
 <div class="chips" id="chips"></div>
 <div class="wrap"><main>
 <div class="bar"><span class="sp" id="cnt"></span><button class="btn" id="fb">Filters</button><select id="so" aria-label="Sort"><option value="t">Sort: Title A–Z</option><option value="yd">Sort: Year (newest first)</option><option value="ya">Sort: Year (oldest first)</option><option value="rd">Sort: Runtime (longest)</option><option value="ra">Sort: Runtime (shortest)</option><option value="dir">Sort: Director A–Z</option><option value="a">Sort: Recently added</option></select><button class="btn vw on" data-v="list">List</button><button class="btn vw" data-v="grid">Covers</button></div>
@@ -179,7 +179,7 @@ $('det').onclick=e=>{const m=L.find(x=>x.id===sel);if(!m)return;const t=e.target
 if(t.id==='dbk')closeDet();else if(t.id==='de')edit(m.id);else if(t.dataset.dir){F.dir=t.dataset.dir;sel=null;showDet=false;$('det').classList.remove('open');render()}};
 document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{V=b.dataset.v;render()});
 $('so').onchange=e=>{S=e.target.value;render()};$('q').oninput=e=>{Q=e.target.value.toLowerCase().trim();render()};
-$('tb').onclick=()=>$('tools').showModal();$('tc').onclick=()=>$('tools').close();$('cn').onclick=()=>$('ed').close();$('et').oninput=pv;
+$('tb').onclick=()=>$('tools').showModal();$('rf').onclick=()=>$('bulk').onclick();$('tc').onclick=()=>$('tools').close();$('cn').onclick=()=>$('ed').close();$('et').oninput=pv;
 const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
 $('sv').onclick=()=>{const t=$('et').value.trim();if(!t){$('et').focus();return}
 const f=fchk().filter(i=>i.checked).map(i=>i.value);if(!f.length){toast('Tick at least one format.');return}
@@ -227,6 +227,6 @@ $('bkp').onclick=()=>dlf('disc-collection-backup.json',JSON.stringify(L),'applic
 $('rs').onclick=()=>$('fr').click();
 $('fr').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x)||!x.length||!x[0].f)throw 0;
 if(!confirm('Replace your current collection with the '+x.length+' titles in this backup?'))return;L=x.map(clean);sel=null;save();$('tools').close();render();toast('Backup restored.')}catch(err){toast('That file isn’t a valid disc collection backup.')}};
-render();
+render();if(location.hash==='#tools')setTimeout(()=>$('tools').showModal(),50);
 setTimeout(()=>autofill(L,true),600);
 </script></body></html>
